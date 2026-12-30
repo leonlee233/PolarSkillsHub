@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="396" viewBox="0 0 1440 396" role="img" aria-labelledby="title desc">
+  <title id="title">PolarSkillsHub</title>
+  <desc id="desc">A north star above two stacked layers, beside the PolarSkillsHub wordmark. A mint aurora lights a mountain fjord.</desc>
+  <defs>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="#06142a"/>
+      <stop offset=".68" stop-color="#0c3248"/>
+      <stop offset="1" stop-color="#346e7a"/>
+    </linearGradient>
+    <radialGradient id="horizon" cx="82%" cy="77%" r="55%" gradientTransform="matrix(1 0 0 1.7 0 -.54)">
+      <stop stop-color="#ccffe4"/>
+      <stop offset=".32" stop-color="#51ceb1" stop-opacity=".82"/>
+      <stop offset=".72" stop-color="#11747f" stop-opacity=".44"/>
+      <stop offset="1" stop-color="#12657c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="veil" x2=".13" y2="1">
+      <stop stop-color="#21d7bc" stop-opacity="0"/>
+      <stop offset=".48" stop-color="#38edbf" stop-opacity=".13"/>
+      <stop offset=".88" stop-color="#74ffc7" stop-opacity=".49"/>
+      <stop offset="1" stop-color="#d7ffe9" stop-opacity=".73"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x2="1" y2=".25">
+      <stop stop-color="#12bdbc" stop-opacity="0"/>
+      <stop offset=".45" stop-color="#12bdbc" stop-opacity=".08"/>
+      <stop offset=".79" stop-color="#68ffcb" stop-opacity=".54"/>
+      <stop offset="1" stop-color="#9effb9" stop-opacity=".1"/>
+    </linearGradient>
+    <linearGradient id="depth">
+      <stop stop-color="#07162c"/>
+      <stop offset=".56" stop-color="#07162c" stop-opacity=".93"/>
+      <stop offset=".74" stop-color="#07162c" stop-opacity=".58"/>
+      <stop offset=".84" stop-color="#07162c" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="glacier" x2=".28" y2="1">
+      <stop stop-color="#b1ffe1"/>
+      <stop offset=".48" stop-color="#54a6ad"/>
+      <stop offset="1" stop-color="#2f627e"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#4fadb0"/>
+      <stop offset=".32" stop-color="#22526f"/>
+      <stop offset="1" stop-color="#071d38"/>
+    </linearGradient>
+    <linearGradient id="reflection" x2="0" y2="1">
+      <stop stop-color="#9fffe0"/>
+      <stop offset="1" stop-color="#65d9c8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="star" x1=".35" x2=".65" y2="1">
+      <stop stop-color="#e5fff5"/>
+      <stop offset=".62" stop-color="#83ffda"/>
+      <stop offset="1" stop-color="#2ad3b9"/>
+    </linearGradient>
+    <path id="spark" d="M0-9 1.6-1.7 7 0 1.6 1.7 0 9-1.6 1.7-7 0-1.6-1.7Z"/>
+  </defs>
+
+  <!-- Aurora curtains above the fjord -->
+  <path fill="url(#night)" d="M0 0h1440v396H0z"/>
+  <path fill="url(#horizon)" d="M0 0h1440v396H0z"/>
+  <path fill="url(#veil)" opacity=".46" d="M663-51H1440V56C1278 115 1241 192 977 102 855 61 771 87 645 159Z"/>
+  <path fill="url(#ribbon)" d="M240 0H1440V19C1265 190 1069 9 927 79S587 242 240 212Z"/>
+  <path fill="url(#veil)" d="M681-61H1440V3C1301 132 1160 2 1015 48S823 166 658 211Z"/>
+  <path fill="url(#veil)" opacity=".48" d="M797-19H1440V58C1275 132 1173 34 1014 87 918 119 855 187 774 212Z"/>
+  <path fill="none" stroke="#b6ffda" stroke-opacity=".55" stroke-width="1.5" d="M1440 3C1301 132 1160 2 1015 48S823 166 658 211"/>
+  <path fill="url(#veil)" opacity=".6" d="M1292-20H1440V103C1363 131 1294 122 1175 181Z"/>
+
+  <!-- The lit face of each peak points toward the head of the inlet. -->
+  <path fill="#448097" d="M731 307 967 228 1011 245 1082 186 1103 200 1119 198 1151 226 1180 209 1223 240 1440 155V316H731Z"/>
+  <path fill="#8ccfcb" d="m1082 186 21 14 16-2 32 28-35 10-23-25 10 23-23-24-28 12Z"/>
+  <path fill="#27536e" d="m1082 186-12 21-22 11-9 18-44 28-59-3 72-22Z"/>
+  <path fill="#173452" d="M1103 300 1192 219 1222 210 1272 151 1291 165 1343 100 1399 164 1440 139V315H1103Z"/>
+  <path fill="url(#glacier)" d="m1103 300 89-81 30-9 50-59 19 14 52-65-23 72-29 25-21 43-19-11-43 35Z"/>
+  <path fill="#255275" d="m1272 151-8 33-22 27-8 22-36 13 50-32 18-12 25-37Zm71-51 18 69-14-11-15 49-58 52 44-79Z"/>
+  <path fill="#cbffe8" d="m1237 192 35-41 19 14-18-6-14 16 6-11Zm54-27 52-65 23 26-20-12-9 19-5-6-11 18 4-13Z"/>
+  <path fill="#102c4b" d="m1440 139-36 66-18-5-25 22-13-7-37 37-68 25-29 28h226Z"/>
+  <path fill="#214867" d="M773 305 956 237 1034 268 1051 266 1136 305Z"/>
+  <path fill="#0d2542" d="M646 305 818 241 922 273 987 273 1082 305Z"/>
+  <path fill="url(#sea)" d="M0 302H1440V396H0Z"/>
+  <path fill="url(#reflection)" d="M1057 302H1235L1190 311H1159L1218 321H1168L1269 345H1199L1247 355H1162L1251 396H975L1070 357H1028L1115 339H1067L1106 317H1045L1112 310Z"/>
+  <path fill="#c4ffe6" opacity=".61" d="M985 303h295l-161 3Zm82 11 102-1 39 2-97 1Zm57 12 86 1-127 2Zm-65 20 65-3 45 2Zm95 23 84 1-54 2Z"/>
+  <path fill="#102945" d="M1440 192 1350 246 1328 242 1281 279 1230 299 1181 308H1440Z"/>
+  <path fill="#07192f" d="M1440 244 1368 267 1328 297 1289 311 1245 316 1309 320 1260 327 1387 338 1301 341 1440 368Z"/>
+  <path fill="url(#depth)" d="M0 0H1440V396H0Z"/>
+  <path fill="#061428" d="M0 281 287 315 466 300 551 312 672 294 752 317 804 313 875 331 1048 351 913 356 980 366 1113 381 1060 386 1184 396H0Z"/>
+
+  <g fill="#d3fff3">
+    <path d="M97 67h2v2h-2zM253 106h2v2h-2zM354 54h3v3h-3zM469 102h2v2h-2zM733 58h2v2h-2zM880 90h2v2h-2zM1048 105h2v2h-2zM1136 64h2v2h-2zM1218 135h2v2h-2zM1361 56h2v2h-2zM221 308h2v2h-2zM424 284h2v2h-2zM798 290h2v2h-2z"/>
+    <use href="#spark" transform="translate(635 94) scale(.6)"/>
+    <use href="#spark" transform="translate(1093 134) scale(.8)"/>
+    <use href="#spark" transform="translate(1238 93) scale(1.45)"/>
+    <use href="#spark" transform="translate(960 49) scale(.45)"/>
+  </g>
+
+  <!-- North star and stacked profiles -->
+  <g transform="translate(146 178)">
+    <path fill="#30bcba" d="m-77 60 17-9 60 31 60-31 17 9-77 40Z"/>
+    <path fill="#72f5ce" d="m-77 29 24-12 19 7-10 5L0 52l44-23-10-5 19-7 24 12L0 69Z"/>
+    <path fill="url(#star)" d="M0-74 16-19 72 0 16 14 0 41-16 14-72 0-16-19Z"/>
+    <path fill="#1ea398" d="M0 0V-74L16-19ZM0 0 72 0 16 14ZM0 0V41L-16 14ZM0 0H-72L-16-19Z"/>
+  </g>
+
+  <!-- Custom lettering in outlines to keep the same metrics on every host. -->
+  <g transform="translate(261 233) scale(.895)" fill="#f4fbff" fill-rule="evenodd">
+    <path d="M0 0V-84H34C54-84 66-73 66-55S54-26 34-26H16V0ZM16-70V-40H33C44-40 50-46 50-55S44-70 33-70Z"/>
+    <path d="M103 2C83 2 70-12 70-31S83-64 103-64 136-50 136-31 123 2 103 2ZM103-11C114-11 120-19 120-31S114-51 103-51 86-43 86-31 92-11 103-11Z"/>
+    <path d="M146-88H161V0H146Z"/>
+    <path d="M202-64C221-64 231-55 231-38V0H217V-8C212-1 205 2 195 2 180 2 171-6 171-18 171-30 180-37 197-38L216-39V-40C216-48 211-52 201-52 194-52 187-49 181-45L175-56C182-61 191-64 202-64ZM216-29 200-28C190-27 186-24 186-19S190-10 198-10C209-10 216-16 216-25Z"/>
+    <path d="M244 0V-62H259V-51C263-59 270-64 284-64V-49C268-50 260-43 260-28V0Z"/>
+    <path d="M355-75 347-63C340-69 331-72 322-72 312-72 306-68 306-62 306-45 358-56 358-24 358-8 345 2 324 2 310 2 297-3 287-12L296-24C304-17 314-12 325-12 336-12 342-16 342-23 342-40 290-29 290-61 290-76 303-86 323-86 336-86 347-82 355-75Z"/>
+    <path d="M369 0V-88H384V-35L410-62H429L403-35 431 0H412L392-25 384-17V0Z"/>
+    <circle cx="445" cy="-80" r="9"/>
+    <path d="M437-62H453V0H437ZM467-88H483V0H467ZM497-88H513V0H497Z"/>
+    <path d="M575-56 568-46C562-50 555-52 548-52 542-52 538-50 538-46 538-35 577-44 577-18 577-6 566 2 550 2 539 2 529-1 521-7L528-18C535-13 543-10 551-10 558-10 562-12 562-17 562-28 523-19 523-44 523-56 533-64 549-64 559-64 568-61 575-56Z"/>
+    <g fill="#81f9d4">
+      <path d="M589 0V-84H605V-50H642V-84H658V0H642V-36H605V0Z"/>
+      <path d="M672-62H688V-27C688-17 693-12 702-12 712-12 718-19 718-30V-62H734V0H719V-9C714-2 707 2 697 2 681 2 672-8 672-25Z"/>
+      <path d="M748 0V-88H764V-54C769-61 776-64 785-64 803-64 815-50 815-31S803 2 785 2C775 2 768-2 763-9V0ZM781-11C792-11 799-19 799-31S792-51 781-51 763-43 763-31 770-11 781-11Z"/>
+    </g>
+  </g>
+</svg>

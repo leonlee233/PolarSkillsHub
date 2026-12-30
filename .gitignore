@@ -1,0 +1,8 @@
+.DS_Store
+._*
+*.swp
+*.tmp
+coverage.out
+/dist/
+/psh
+/psh.exe

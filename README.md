@@ -1,0 +1,125 @@
+<p align="center"><img src="docs/banner.svg" width="100%" alt="PolarSkillsHub"></p>
+
+<h1 align="center">PolarSkillsHub · PSH</h1>
+<p align="center"><strong>Bring your skills to a new machine. Leave the unrelated ones out of your agent.</strong></p>
+<p align="center">
+  <a href="https://github.com/leonlee233/PolarSkillsHub/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/leonlee233/PolarSkillsHub/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="CHANGELOG.md"><img alt="v0.1 alpha" src="https://img.shields.io/badge/v0.1-alpha-336586"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-239881"></a>
+</p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#try-it-locally">Try it locally</a> · <a href="#use-your-private-repository">Quick start</a> · <a href="docs/guide.md">CLI guide</a> · <a href="#roadmap">Roadmap</a></p>
+
+PSH is an open-source command-line tool for **your own private library of [Agent Skills](https://agentskills.io/specification)**. Save a skill once, group it by task, and install it where you work with Claude Code, Codex or DeepSeek Harness. Your Git host stores the history. PSH needs no account, hosted service or background process.
+
+```sh
+# Laptop: keep one reviewed skill in your private library
+psh save ./review-notes --profile work
+
+# Workstation: refresh the library, then apply only the work profile
+psh sync
+psh use work --agent claude --project . --dry-run
+```
+
+**The distinction that matters:** cloning the library gets you every file. Installing a profile exposes only selected copies to the chosen destination. Your agent decides what it discovers and when it reads the instructions.
+
+## Try it locally
+
+Build with **Go 1.23+** and **Git 2.30+**. The resulting `psh` binary needs Git, not Go. The following macOS/Linux demo uses only a temporary local Git remote and a disposable project. No GitHub account or real agent installation is needed. Configure a Git author name and email before committing.
+
+```sh
+git clone https://github.com/leonlee233/PolarSkillsHub.git
+cd PolarSkillsHub
+go build -o psh ./cmd/psh
+./psh version
+
+# Two checkouts, one local remote. No changes to your agent home.
+(
+  set -e
+  demo=$(mktemp -d)
+  git init -q --bare -b main "$demo/private.git"
+  git init -q "$demo/project"
+  export PSH_ROOT="$demo/laptop"
+  ./psh init "$demo/private.git"
+  ./psh save examples/review-notes --profile work
+  export PSH_ROOT="$demo/workstation"
+  ./psh init "$demo/private.git"
+  ./psh use work --agent claude --project "$demo/project" --dry-run
+  ./psh use work --agent claude --project "$demo/project"
+  ./psh status --agent claude --project "$demo/project"
+  echo "Inspect the restored skill under $demo/project/.claude/skills/review-notes"
+)
+```
+
+Expect `review-notes` to report `ok`, with its reference template alongside the instructions. Move `psh` onto your `PATH` for the commands below. On Windows build with `go build -o psh.exe ./cmd/psh` and use `./psh.exe` from PowerShell.
+
+## Use your private repository
+
+**Create a separate, empty private Git repository** on GitHub or your own server. Verify its visibility yourself: PSH cannot tell whether a remote is private. Use SSH or a Git credential helper. Never put tokens in the URL. Do **not** use this public source repository as your library.
+
+### 1. Save one skill
+
+```sh
+psh init git@github.com:YOUR_ACCOUNT/private-skills.git
+psh scan                               # paths only; nothing uploaded
+psh save examples/review-notes --profile work --dry-run
+psh save examples/review-notes --profile work
+```
+
+The last command commits **and pushes** the bundle and profile. Replace the example with a directory containing `SKILL.md` plus attachments, or a standalone Markdown skill. Review all files first. Prefer to inspect a commit before uploading? Use `--local`, review with `git -C ~/.psh/library show HEAD`, then `psh push`.
+
+### 2. Restore on another machine
+
+```sh
+psh init git@github.com:YOUR_ACCOUNT/private-skills.git
+psh profile
+psh show review-notes
+psh use work --agent dsh --dry-run
+psh use work --agent dsh
+```
+
+`use` reconciles **all PSH-managed skills at that destination**. It removes unchanged managed copies outside the profile. To add just one without pruning others, run `psh install review-notes --agent dsh` instead. Existing unmanaged skills and edited copies block conflicting changes.
+
+### 3. Keep each project focused
+
+```sh
+psh sync                                  # fast-forward cache only
+psh search review
+psh install review-notes --agent codex --project . --dry-run
+psh status --agent dsh
+```
+
+`--project` takes a Git checkout root. Without it, installs are user-wide. On real project installs PSH adds local Git exclusions for individual skill directories and refuses tracked destinations. Exclusions are not access control. [See profiles, device notes and recovery →](docs/guide.md)
+
+| Target | User destination | Project destination |
+| --- | --- | --- |
+| [Claude Code](https://code.claude.com/docs/en/skills) · `claude` | `~/.claude/skills/` | `.claude/skills/` |
+| [Codex](https://developers.openai.com/codex/skills) · `codex` | `~/.agents/skills/` | `.agents/skills/` |
+| DeepSeek Harness · `dsh` | `$DSH_HOME/skills/` or `~/.dsh/skills/` | `.dsh/skills/` |
+
+**Codex and DSH can both discover `.agents/skills/`.** These are file destinations, not isolated runtimes. PSH does not translate platform-specific instructions or test that the agent can run them. Profiles are selection lists, not permissions. Use separate repositories and credentials for separate trust domains.
+
+## One source, local differences
+
+```text
+Private Git library                         This machine only
+├── skills/review-notes/                    ├── Optional device notes
+│   ├── SKILL.md                            ├── Ownership records per destination
+│   └── references/template.md              └── Installed copies for each agent
+└── profiles/work.yaml
+```
+
+Keep portable instructions in Git and put machine-specific paths or commands in a [local note](docs/guide.md#device-notes). PSH appends that note to the installed copy and blocks reimport of marked copies. Never store credentials in either location. Filename and token checks are heuristic; they cannot replace review. See [Security](SECURITY.md).
+
+**Prefer natural language?** The optional [management skill](skills/manage-psh/SKILL.md) guides an agent through previews and confirmations using the same CLI. It is not installed automatically. [Setup instructions →](docs/guide.md#management-skill)
+
+## Roadmap
+
+| Milestone | Focus | Status |
+| --- | --- | --- |
+| **v0.1** | Save, restore and switch profiles; Git sync, local device notes and conflict checks | Alpha on `main` |
+| **v0.2** | Review file-level changes, pin revisions and simplify rollback | Proposed |
+| **v0.3** | Platform-specific variants and compatibility checks | Proposed |
+
+Priorities beyond v0.1 are open for discussion. Tell us [which workflow still takes too many steps](https://github.com/leonlee233/PolarSkillsHub/issues) using synthetic examples, not private skill content.
+
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Security policy](SECURITY.md) · [MIT license](LICENSE)

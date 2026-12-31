@@ -24,7 +24,7 @@ psh use work --agent claude --project . --dry-run
 
 ## Try it locally
 
-Build with **Go 1.23+** and **Git 2.30+**. The resulting `psh` binary needs Git, not Go. The following macOS/Linux demo uses only a temporary local Git remote and a disposable project. No GitHub account or real agent installation is needed. Configure a Git author name and email before committing.
+Build with **Go 1.23+** and **Git 2.30+**. The resulting `psh` binary needs Git, not Go. The following macOS/Linux demo uses a temporary Git identity, local remote and disposable project. No GitHub account or real agent installation is needed.
 
 ```sh
 git clone https://github.com/leonlee233/PolarSkillsHub.git
@@ -36,6 +36,9 @@ go build -o psh ./cmd/psh
 (
   set -e
   demo=$(mktemp -d)
+  export HOME="$demo" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ALLOW_PROTOCOL=file
+  export GIT_AUTHOR_NAME=Demo GIT_COMMITTER_NAME=Demo
+  export GIT_AUTHOR_EMAIL=demo@example.invalid GIT_COMMITTER_EMAIL=demo@example.invalid
   git init -q --bare -b main "$demo/private.git"
   git init -q "$demo/project"
   export PSH_ROOT="$demo/laptop"
@@ -97,6 +100,25 @@ psh status --agent dsh
 | DeepSeek Harness · `dsh` | `$DSH_HOME/skills/` or `~/.dsh/skills/` | `.dsh/skills/` |
 
 **Codex and DSH can both discover `.agents/skills/`.** These are file destinations, not isolated runtimes. PSH does not translate platform-specific instructions or test that the agent can run them. Profiles are selection lists, not permissions. Use separate repositories and credentials for separate trust domains.
+
+## Optional: keep selected edits in sync
+
+**Check the exact binary first.** This unreleased source build reports `psh 0.1.0-alpha.2-dev`. Run `./psh notify --help` from the build directory. If your plugin's executable reports `unknown command`, point it to the absolute path of this build instead of the older snapshot CLI on `PATH`. [Try a local notification without connecting your account →](docs/guide.md#try-a-notification-locally)
+
+`psh status` distinguishes a **candidate** (a local reminder, not permission to upload) from a **link** (permission to sync edits via `notify` or `watch`). `save` publishes a snapshot by default; it does **not** link the original. Dismiss a candidate with `psh untrack NAME` to keep the file but remove the reminder.
+
+For a **single Markdown skill** already saved and published, run this on each device where the user-wide source matches the saved version. The example assumes a skill called `review`; the bundled `review-notes` example has attachments and uses the manual workflow instead.
+
+```sh
+psh track review --agent dsh --profile work --dry-run
+psh track review --agent dsh --profile work
+psh watch --once                # real two-way sync, not a preview
+psh status
+```
+
+Run `psh watch` for ongoing checks, or explicitly enable `psh service start` on macOS. Edits to linked files can be pushed without further approval; remote changes can replace unchanged local instructions. Trust both ends. If both changed differently, PSH keeps both versions for review. `psh service stop` stops the login watcher; `psh untrack review` disconnects the file without deleting it.
+
+An agent or the [PolarMemory plugin for DSH](https://github.com/leonlee233/PolarMemory) can call `psh notify PATH` after finishing a memory edit. PSH only needs the skill path, not the conversation. [Setup, timing and conflict recovery →](docs/guide.md#selected-sync)
 
 ## One source, local differences
 

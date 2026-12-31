@@ -27,16 +27,21 @@ const usage = `PolarSkillsHub · private skill libraries for Claude Code, Codex 
   psh search QUERY                   Search names, descriptions and instructions
   psh show SKILL                     Read one SKILL.md
   psh sync                           Fast-forward the library, not installations
+  psh track [SKILL...] --agent AGENT --profile NAME  Link matching saved sources
+  psh untrack SKILL...               Disconnect links or dismiss local candidates
+  psh watch [--once]                 Sync linked sources continuously or once
+  psh service start|stop|status      Manage the optional macOS login watcher
+  psh notify PATH                    Sync one linked edit or record a local candidate
   psh push                           Publish pending local commits
   psh install SKILL... --agent AGENT Add or refresh individual installations
   psh use PROFILE --agent AGENT      Replace this target's PSH-managed set
   psh remove SKILL --agent AGENT     Uninstall an unchanged managed skill
-  psh status [--agent AGENT]         Inspect Git status and managed installations
+  psh status [--agent AGENT]         Inspect Git, links, candidates and installations
   psh version                        Print the build version
 
   --agent claude|codex|dsh  Codex writes to .agents, also visible to DSH.
   --project DIR             Use a Git project root instead of your home directory.
-  --dry-run                 Preview save, profile, install, use or remove.
+  --dry-run                 Preview save, profile, install, use, remove, track, notify, untrack or service.
   --local                   Save/profile: commit without pushing.
   --update                  Save: allow replacement of an existing skill.
   --root DIR                Library path (PSH_ROOT or ~/.psh/library).
@@ -50,6 +55,9 @@ type command struct {
 var commands = map[string]command{
 	"init": {1, 1, ""}, "scan": {0, 0, "agent project"}, "list": {0, 0, "profile"}, "search": {1, -1, "profile"}, "show": {1, 1, ""},
 	"sync": {0, 0, ""}, "push": {0, 0, ""}, "save": {1, 1, "profile dry-run local update"}, "profile": {0, -1, "dry-run local"},
+	"track": {0, -1, "profile agent dry-run"}, "untrack": {1, -1, "dry-run"},
+	"watch": {0, 0, "once"}, "service": {1, 1, "dry-run"},
+	"notify":  {1, 1, "dry-run"},
 	"install": {1, -1, "agent project dry-run"}, "use": {1, 1, "agent project dry-run"}, "remove": {1, 1, "agent project dry-run"}, "status": {0, 0, "agent project"},
 }
 
@@ -68,6 +76,7 @@ func run(args []string) error {
 		return fmt.Errorf("unknown command %q; see psh help", name)
 	}
 	c := psh.Context{Root: os.Getenv("PSH_ROOT")}
+	once := false
 	var pos []string
 	for i := 1; i < len(args); i++ {
 		a := args[i]
@@ -88,6 +97,8 @@ func run(args []string) error {
 			return fmt.Errorf("unknown option for %s: %s", name, a)
 		}
 		switch key {
+		case "once":
+			once = true
 		case "dry-run":
 			c.DryRun = true
 		case "local":
@@ -132,6 +143,15 @@ func run(args []string) error {
 		return err
 	}
 	switch name {
+	case "watch":
+		return psh.Watch(c, once)
+	case "service":
+		if pos[0] == "start" && !c.DryRun {
+			if err := psh.CheckTracking(c); err != nil {
+				return err
+			}
+		}
+		return psh.Service(c, pos[0])
 	case "init":
 		return psh.Init(c, pos[0])
 	case "scan":
@@ -157,6 +177,12 @@ func run(args []string) error {
 		defer unlock()
 	}
 	switch name {
+	case "track":
+		return psh.Track(c, pos)
+	case "untrack":
+		return psh.Untrack(c, pos)
+	case "notify":
+		return psh.Notify(c, pos[0])
 	case "save":
 		return psh.Save(c, pos[0])
 	case "push":

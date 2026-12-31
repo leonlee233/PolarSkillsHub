@@ -4,6 +4,8 @@ All notable changes to PolarSkillsHub are recorded here. This project is in pre-
 
 ## Unreleased — v0.1 development
 
+- Source builds now identify as `0.1.0-alpha.2-dev` to distinguish them from the earlier snapshot CLI. `status` separates local candidates, linked sources and managed installations and shows preview commands.
+- Added opt-in two-way tracking for selected single-file skills, post-write notifications and local candidates, conflict reporting, a foreground watcher and an optional macOS login service.
 - Added `psh` CLI for a user-owned Git library, explicit skill import, profile collections, fast-forward-only library sync, and explicit Claude Code/Codex/DSH installation destinations.
 - Added conservative ownership-aware install, remove and project-scope behavior, dry-run previews, portable bundle validation and staged backups.
 - Added bilingual project documentation, local bare-repository integration tests, cross-platform CI and tagged binary release workflow.

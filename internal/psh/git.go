@@ -13,8 +13,13 @@ import (
 
 // Never inherit a parent checkout's index or execute repository hooks.
 func git(root string, args ...string) (string, error) {
+	return gitInput(root, "", nil, args...)
+}
+
+func gitInput(root, index string, input []byte, args ...string) (string, error) {
 	cmd := exec.Command("git", append([]string{"-c", "core.hooksPath=" + os.DevNull, "-c", "core.autocrlf=false", "-c", "protocol.ext.allow=never"}, args...)...)
 	cmd.Dir = root
+	cmd.Stdin = bytes.NewReader(input)
 	for _, v := range os.Environ() {
 		key, _, _ := strings.Cut(v, "=")
 		switch key {
@@ -22,6 +27,9 @@ func git(root string, args ...string) (string, error) {
 			continue
 		}
 		cmd.Env = append(cmd.Env, v)
+	}
+	if index != "" {
+		cmd.Env = append(cmd.Env, "GIT_INDEX_FILE="+index)
 	}
 	var out, stderr bytes.Buffer
 	cmd.Stdout = &out
@@ -152,28 +160,36 @@ func Push(c Context) error {
 	return nil
 }
 func Sync(c Context) error {
-	if err := c.check(); err != nil {
-		return err
-	}
-	if err := clean(c); err != nil {
-		return err
-	}
-	branch, err := git(c.Root, "symbolic-ref", "--short", "HEAD")
-	if err != nil {
-		return err
-	}
-	ref := "refs/heads/" + strings.TrimSpace(branch)
-	if _, err := git(c.Root, "fetch", "--no-tags", "origin", ref); err != nil {
-		return err
-	}
-	if _, err := git(c.Root, "merge", "--ff-only", "FETCH_HEAD"); err != nil {
-		return fmt.Errorf("sync stopped; inspect both histories (no force or rebase): %w", err)
-	}
-	if err := c.check(); err != nil {
+	if _, err := refresh(c); err != nil {
 		return err
 	}
 	fmt.Println("Library synced. Agent directories unchanged; use psh use or psh install to refresh.")
 	return nil
+}
+
+func refresh(c Context) (string, error) {
+	if err := c.check(); err != nil {
+		return "", err
+	}
+	if err := clean(c); err != nil {
+		return "", err
+	}
+	branch, err := git(c.Root, "symbolic-ref", "HEAD")
+	if err != nil {
+		return "", err
+	}
+	ref := strings.TrimSpace(branch)
+	if _, err := git(c.Root, "fetch", "--no-tags", "origin", ref); err != nil {
+		return "", err
+	}
+	fetched, err := git(c.Root, "rev-parse", "FETCH_HEAD")
+	if err != nil {
+		return "", err
+	}
+	if _, err := git(c.Root, "merge", "--ff-only", strings.TrimSpace(fetched)); err != nil {
+		return "", fmt.Errorf("sync stopped; inspect both histories (no force or rebase): %w", err)
+	}
+	return strings.TrimSpace(fetched), c.check()
 }
 
 // Never install into a tracked project path. Exclude only the individual skill,

@@ -74,6 +74,25 @@ psh status --agent dsh
 
 **Codex 与 DSH 都可能发现 `.agents/skills/`。** 指定目标目录不等于运行时隔离。Profile 也不是权限边界，连接仓库就会克隆完整内容。不同保密级别的技能请分仓，并分别控制访问权限。
 
+## 可选：让选定的技能自动同步
+
+**先确认插件实际调用的是哪个 `psh`。** 这份尚未发布的试用源码构建后，`./psh version` 显示 `psh 0.1.0-alpha.2-dev`。用 `./psh notify --help` 检查支持情况。如果插件使用的旧版提示 `unknown command`，请把插件中的命令改成这次构建的可执行文件绝对路径。[用临时目录试一次通知，无需连接私库 →](docs/guide.md#try-a-notification-locally)
+
+在 `psh status` 里，**候选（Candidate）** 只是本机记录的技能名和路径，不会因此上传；**绑定（Linked）** 才允许 `notify` 或 `watch` 同步修改。`save` 默认推送一次快照，不会自动绑定原件。暂时不想同步？用 `psh untrack 名称` 清除候选，原件仍保留。
+
+假设你已将单文件技能 `review` 保存并推送到 `work`，在每台需要同步的设备上，先确认用户级原件与库内版本一致。上面的 `review-notes` 示例带附件，仍用手动流程。
+
+```sh
+psh track review --agent dsh --profile work --dry-run
+psh track review --agent dsh --profile work
+psh watch --once                 # 立即双向同步，不是预览
+psh status
+```
+
+持续检查可用 `psh watch`；macOS 也可显式运行 `psh service start`，以后登录自动启动。**绑定意味着允许后续修改直接推送，也允许远端更新本机未改动的原件**，只选两端都可信的技能。两端各自改了不同内容时，保留两份，等待你处理。`psh service stop` 停止登录服务；`psh untrack review` 解除绑定，不删除文件。
+
+DSH 的 [PolarMemory 插件](https://github.com/leonlee233/PolarMemory) 或 Agent 可以在**写完技能后**调用 `psh notify PATH`，只检查这一项。无需把对话交给 PSH，也不会因场景新增成员而自动扩大范围。[触发时机与冲突处理](docs/guide.md#selected-sync)
+
 ## 一份源文件，设备差异留在本机
 
 例如两台机器的工作路径不同，把通用步骤写进技能库，将各自路径写到本机 `~/.psh/library/.git/psh/device/review-notes.md`。重新执行 `install` 或 `use` 时，PSH 会把这段说明追加到安装副本；带本机标记的副本不能直接保存回库。路径差异不用再维护两份技能。请勿把凭据写进任何一份文件。

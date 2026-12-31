@@ -12,7 +12,7 @@ import (
 	"unicode/utf8"
 )
 
-var Version = "0.1.0-alpha.1"
+var Version = "0.1.0-alpha.2-dev"
 
 // Root is always the library checkout, not an agent's skills directory.
 type Context struct {
@@ -263,6 +263,9 @@ func Status(c Context) error {
 		return err
 	}
 	fmt.Printf("Library: %s\n%s", c.Root, out)
+	if err := trackingStatus(c); err != nil {
+		return err
+	}
 	if c.Agent == "" {
 		return nil
 	}
@@ -274,6 +277,7 @@ func Status(c Context) error {
 	if err != nil {
 		return err
 	}
+	fmt.Printf("Managed installations: %d (%s)\n", len(state), root)
 	keys := make([]string, 0, len(state))
 	for name := range state {
 		keys = append(keys, name)

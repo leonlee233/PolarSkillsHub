@@ -127,7 +127,17 @@ func TestLoginAgent(t *testing.T) {
 }
 
 func TestServicePlatform(t *testing.T) {
-	if runtime.GOOS != "darwin" && Service(Context{DryRun: true}, "start") == nil {
-		t.Fatal("expected macOS-only service")
+	switch runtime.GOOS {
+	case "darwin":
+	case "linux":
+		t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+		t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+		if err := Service(Context{Root: t.TempDir(), DryRun: true}, "start"); err != nil {
+			t.Fatalf("Linux dry-run preview failed: %v", err)
+		}
+	default:
+		if err := Service(Context{DryRun: true}, "start"); err == nil {
+			t.Fatal("expected macOS or Linux login service")
+		}
 	}
 }

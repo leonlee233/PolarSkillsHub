@@ -94,7 +94,7 @@ psh watch --once                 # 立即双向同步，不是预览
 psh status
 ```
 
-持续检查可用 `psh watch`；macOS 也可显式运行 `psh service start`，以后登录自动启动。**绑定意味着允许后续修改直接推送，也允许远端更新本机未改动的原件**，只选两端都可信的技能。两端各自改了不同内容时，保留两份，等待你处理。`psh service stop` 停止登录服务；`psh untrack review` 解除绑定，不删除文件。
+持续检查可用 `psh watch`；macOS 也可显式运行 `psh service start`，以后登录自动启动。Linux 上配置了 systemd 用户管理器时，同一命令以源码预览形式提供，见 [Linux 服务说明](docs/releases.md#linux-user-service-source-preview)。**绑定意味着允许后续修改直接推送，也允许远端更新本机未改动的原件**，只选两端都可信的技能。两端各自改了不同内容时，保留两份，等待你处理。`psh service stop` 停止登录服务；`psh untrack review` 解除绑定，不删除文件。
 
 DSH 的 [PolarMemory 插件](https://github.com/leonlee233/PolarMemory) 或 Agent 可以在**写完技能后**调用 `psh notify PATH`，只检查这一项。无需把对话交给 PSH，也不会因场景新增成员而自动扩大范围。[触发时机与冲突处理](docs/guide.md#selected-sync)
 

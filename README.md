@@ -124,7 +124,7 @@ psh watch --once                # real two-way sync, not a preview
 psh status
 ```
 
-Run `psh watch` for ongoing checks, or explicitly enable `psh service start` on macOS. Edits to linked files can be pushed without further approval; remote changes can replace unchanged local instructions. Trust both ends. If both changed differently, PSH keeps both versions for review. `psh service stop` stops the login watcher; `psh untrack review` disconnects the file without deleting it.
+Run `psh watch` for ongoing checks, or explicitly enable `psh service start` on macOS. On Linux with a systemd user manager, the same command is available as a source preview; see [Linux service notes](docs/releases.md#linux-user-service-source-preview). Edits to linked files can be pushed without further approval; remote changes can replace unchanged local instructions. Trust both ends. If both changed differently, PSH keeps both versions for review. `psh service stop` stops the login watcher; `psh untrack review` disconnects the file without deleting it.
 
 An agent or the [PolarMemory plugin for DSH](https://github.com/leonlee233/PolarMemory) can call `psh notify PATH` after finishing a memory edit. PSH only needs the skill path, not the conversation. [Setup, timing and conflict recovery →](docs/guide.md#selected-sync)
 

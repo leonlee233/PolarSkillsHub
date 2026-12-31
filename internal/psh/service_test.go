@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -139,5 +140,63 @@ func TestServicePlatform(t *testing.T) {
 		if err := Service(Context{DryRun: true}, "start"); err == nil {
 			t.Fatal("expected macOS or Linux login service")
 		}
+	}
+}
+
+func TestDoctorServiceDiagnostic(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("Linux-only status reporting check")
+	}
+	library := filepath.Join(t.TempDir(), "configured")
+	config, runtimeDir := t.TempDir(), t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", config)
+	t.Setenv("XDG_RUNTIME_DIR", runtimeDir)
+	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "")
+	t.Setenv("HOME", config)
+	t.Setenv("PSH_ROOT", library)
+	t.Setenv("PWD", config)
+	t.Setenv("DSH_HOME", filepath.Join(t.TempDir(), "dsh"))
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_AUTHOR_NAME", "Fixture")
+	t.Setenv("GIT_COMMITTER_NAME", "Fixture")
+	t.Setenv("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+	t.Setenv("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+	if err := os.MkdirAll(library, 0700); err != nil {
+		t.Fatal(err)
+	}
+	gitrun := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("/usr/bin/git", args...)
+		cmd.Dir = library
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git fixture %s: %v %s", args, err, out)
+		}
+	}
+	gitrun("init", "-q", "--bare", "origin")
+	gitrun("init", "-q")
+	gitrun("config", "psh.format", "1")
+	gitrun("remote", "add", "origin", filepath.Join(library, "origin"))
+	report, err := os.CreateTemp(t.TempDir(), "diagnostic")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer report.Close()
+	if err := doctor(Context{Root: library}, report, true, func(c Context) error {
+		if c.Root != library {
+			t.Fatalf("wrong root: %s", c.Root)
+		}
+		return errors.New("private systemctl error")
+	}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(report.Name())
+	if err != nil || !strings.Contains(string(got), "Optional login service: unavailable; check psh service status") ||
+		strings.Contains(string(got), "private systemctl error") {
+		t.Fatalf("unexpected service diagnostic: %s, %v", got, err)
+	}
+	if _, err := os.Stat(filepath.Join(config, "systemd")); !os.IsNotExist(err) {
+		t.Fatalf("doctor changed service configuration: %v", err)
 	}
 }

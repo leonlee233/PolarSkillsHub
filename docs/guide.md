@@ -10,7 +10,7 @@ Run `psh version` for the build identifier and `psh help` for supported commands
 | --- | --- |
 | `init` | Terminal wizard: enter an existing private Git URL or local path, or type `new` for GitHub.com. Confirm with `yes`. No discovery, upload, linking or service startup. |
 | `init REMOTE` | Non-interactive alternative. Clone a dedicated remote once. A new empty remote starts on `main`. A nonempty remote needs a valid default branch. |
-| `doctor` | Local executable path, Git version, agent directories and, once connected, library, tracking, optional macOS service and Git commit identity availability. No credential check or remote probe. |
+| `doctor` | Local executable path, Git version, agent directories and, once connected, library, tracking, optional macOS or Linux service status and Git commit identity availability. Service diagnostics are read-only. No credential check or remote probe. |
 | `update` | Anonymously query the latest 30 public GitHub releases. Stable builds skip prereleases. No download, self-replacement or restart. [Verify and upgrade](releases.md). |
 | `scan [--agent A] [--project DIR]` | List paths in standard agent directories. `scan --agent dsh` checks the DSH-specific root; use `scan` to include `.agents`. |
 | `save PATH [--profile NAME] [--update]` | Add to a profile (`default` if omitted); replacing different content requires `--update`. A replacement includes **all attachments** and affects every profile that references this skill. |

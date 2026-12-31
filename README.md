@@ -107,6 +107,8 @@ psh status --agent dsh
 
 **Codex and DSH can both discover `.agents/skills/`.** These are file destinations, not isolated runtimes. PSH does not translate platform-specific instructions or test that the agent can run them. Profiles are selection lists, not permissions. Use separate repositories and credentials for separate trust domains.
 
+[Check discovery with the real Codex CLI](docs/guide.md#check-codex-discovery-locally) using disposable libraries on Linux or macOS. No model turn is needed.
+
 ## Optional: keep selected edits in sync
 
 **Check the exact binary first.** This unreleased source build reports `psh 0.1.0-alpha.2-dev`. Run `./psh notify --help` from the build directory. If your plugin's executable reports `unknown command`, point it to the absolute path of this build instead of the older snapshot CLI on `PATH`. [Try a local notification without connecting your account →](docs/guide.md#try-a-notification-locally)

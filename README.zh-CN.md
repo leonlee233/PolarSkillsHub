@@ -77,6 +77,8 @@ psh status --agent dsh
 
 **Codex 与 DSH 都可能发现 `.agents/skills/`。** 指定目标目录不等于运行时隔离。Profile 也不是权限边界，连接仓库就会克隆完整内容。不同保密级别的技能请分仓，并分别控制访问权限。
 
+Linux 或 macOS 上可以[用真实 Codex CLI 检查技能发现和双向同步](docs/guide.md#check-codex-discovery-locally)。测试使用临时技能库，无需调用模型。
+
 ## 可选：让选定的技能自动同步
 
 **先确认插件实际调用的是哪个 `psh`。** 这份尚未发布的试用源码构建后，`./psh version` 显示 `psh 0.1.0-alpha.2-dev`。用 `./psh notify --help` 检查支持情况。如果插件使用的旧版提示 `unknown command`，请把插件中的命令改成这次构建的可执行文件绝对路径。[用临时目录试一次通知，无需连接私库 →](docs/guide.md#try-a-notification-locally)

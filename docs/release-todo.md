@@ -12,6 +12,7 @@ Work in order. A checked box means there is an implementation with a repeatable 
 - [x] Build portable archives for macOS, Linux and Windows on amd64 and arm64. Include the license and getting-started instructions.
 - [x] Add [MSI](../packaging/windows/build.ps1) and [DEB/RPM](../packaging/linux/build.sh) packaging scripts with payload extraction and comparison.
 - [x] Verify native builds, payload checks and the final 19-file manifest on macOS, Windows and Linux. Evidence for `872b615`: [three-OS tests](https://github.com/leonlee233/PolarSkillsHub/actions/runs/52897282990) and [unsigned preview](https://github.com/leonlee233/PolarSkillsHub/actions/runs/52897283121). These workflows do not run a system-wide install.
+- [x] Run [Codex discovery and two-way sync](../scripts/smoke_codex.py) with the Linux x86-64 portable CLI (Codex 0.180.0) and the extracted macOS ARM64 CLI (Codex 0.166.0). A separate Mac → Linux → Mac Git bundle round trip preserved a synthetic UTF-8 skill and its Linux edit. No model invocation or system installation.
 - [ ] Run the installed CLI on both CPU families on each OS. Cross-compilation and payload inspection do not establish runtime compatibility.
 - [ ] Exercise fresh install, upgrade, uninstall and PATH precedence on disposable OS images; preserve the private library, plugin settings and login-service state.
 

@@ -70,6 +70,12 @@ Run this macOS/Linux example from the directory containing the newly built `./ps
 
 `save` alone leaves the reminder in place. `track` replaces it with a link. `Last full check` refers to a watcher pass, not a one-file notification or proof that a service is running. An original linked directly can have **zero managed installations**: `install` and `track` are separate operations.
 
+## Check Codex discovery locally
+
+With a recent Codex CLI on `PATH`, run `python3 scripts/smoke_codex.py ./psh` from a macOS or Linux checkout after building PSH. This optional integration test uses two temporary homes, a file-only Git remote and Codex's local `app-server` (`skills/list` with a fresh scan). It does not authenticate, start a model turn or execute skill instructions.
+
+The test converts a DSH-style standalone Markdown skill to a Codex user bundle, checks changes in **both** directions and verifies removal. It also checks project-only discovery, an attachment and the bundled `manage-psh` skill. Discovery means Codex reports the expected path, scope, description and enabled state; it does not guarantee model selection or validate agent-specific instructions. Project scope does not isolate clients sharing the same directory.
+
 ## Selected sync
 
 1. Review a user-level `<name>.md` or `<name>/SKILL.md` with matching frontmatter. Attachments, rendered device notes, ambiguous layouts and project copies are not eligible for tracking. Save and publish it first. On a second device, install the saved skill if no original exists. Run `psh sync` to refresh the cache; both copies must agree before linking. Review any mismatch rather than overwriting it.

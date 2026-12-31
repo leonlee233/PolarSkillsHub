@@ -107,7 +107,7 @@ psh status --agent dsh
 
 **Codex and DSH can both discover `.agents/skills/`.** These are file destinations, not isolated runtimes. PSH does not translate platform-specific instructions or test that the agent can run them. Profiles are selection lists, not permissions. Use separate repositories and credentials for separate trust domains.
 
-[Check discovery and two-way sync with the real Codex CLI](docs/guide.md#check-codex-discovery-locally) using disposable libraries on Linux or macOS. The guide also has a no-model check of the shared `.agents/skills` format with installed DSH and Codex readers. Neither check starts a model turn.
+[Check discovery and two-way sync with the real Codex CLI](docs/guide.md#check-codex-discovery-locally) using disposable libraries on Linux or macOS. The guide also has a no-model check of a PSH-installed shared project skill with installed DSH and Codex readers. Neither check starts a model turn.
 
 ## Optional: keep selected edits in sync
 

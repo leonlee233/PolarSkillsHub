@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Check native DSH and Codex readers on the same disposable project skill.
+"""Check native DSH/Codex readers and PSH project install in disposable storage.
 
 Does not call a model, read a profile, touch an agent's real skill directory,
-or create a PSH library. It exercises the shared `.agents/skills` file format.
+or connect the default library. It creates temporary sender/receiver libraries,
+the shared `.agents/skills` format, and managed project copies. It does not
+track a project source.
 """
 import json
 import os
@@ -15,16 +17,51 @@ import tempfile
 from smoke_codex import check, skills
 
 
-def exercise(codex, electron, dsh_install, probe, root):
+def exercise(cli, codex, electron, dsh_install, probe, root):
     codex_home, dsh_home = root / 'codex-home', root / 'dsh-home'
-    for directory in (codex_home, dsh_home):
+    library = root / 'projects'
+    cli_home = root / 'psh-home'
+    for directory in (codex_home, dsh_home, library, cli_home):
         directory.mkdir(mode=0o700)
-    project = dsh_home / 'project'
-    (project / '.git').mkdir(parents=True)
-    skill = project / '.agents/skills/shared-synthetic'
+    project = dsh_home / 'sample-project'
+    project.mkdir()
+    skill = root / 'source/shared-synthetic'
     skill.mkdir(parents=True)
     manifest = skill / 'SKILL.md'
     manifest.write_text('---\nname: shared-synthetic\ndescription: Shared test only\n---\nFirst synthetic body.\n')
+    remote = library / 'private.git'
+
+    def environment():
+        return dict(PATH=os.environ['PATH'], HOME=str(cli_home), PSH_ROOT=str(library / 'receiver'),
+                    TMPDIR=str(root), TMP=str(root), TEMP=str(root), GIT_ALLOW_PROTOCOL='file',
+                    GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', GIT_TERMINAL_PROMPT='0',
+                    GIT_AUTHOR_NAME='Fixture', GIT_COMMITTER_NAME='Fixture',
+                    GIT_AUTHOR_EMAIL='fixture@example.invalid', GIT_COMMITTER_EMAIL='fixture@example.invalid')
+
+    def run(*args):
+        result = subprocess.run(args, cwd=cli_home, env=environment(), stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True, timeout=25)
+        return result
+
+    def successful(*args):
+        result = run(*args)
+        check(result.returncode == 0, f'Command failed: {args[:3]}: {result.stdout} {result.stderr}')
+        return result.stdout
+
+    def psh(*args):
+        successful(cli, *args)
+
+    def git(directory, *args):
+        return successful('git', '-c', 'core.hooksPath=' + os.devnull, '-C', str(directory), *args)
+
+    git(project, 'init', '-q', '-b', 'main')
+    git(library, 'init', '-q', '--bare', '-b', 'main', remote)
+    psh('init', remote, '--root', str(library / 'sender'))
+    psh('save', skill, '--profile', 'work', '--root', str(library / 'sender'))
+    psh('init', remote, '--root', str(library / 'receiver'))
+    manifest = project / '.agents/skills/shared-synthetic/SKILL.md'
+    scoped = ['--agent', 'codex', '--root', str(library / 'receiver'), '--project', project]
+    psh('install', 'shared-synthetic', *scoped)
 
     def dsh():
         env = dict(PATH=os.defpath, HOME=str(root), DSH_HOME=str(dsh_home),
@@ -61,9 +98,11 @@ def exercise(codex, electron, dsh_install, probe, root):
 
     expect('First synthetic body.')
     print('PASS: both real local readers discover the same disposable project skill')
-    manifest.write_text(manifest.read_text() + '\nA second synthetic revision.\n')
-    expect(manifest.read_text().split('---\n', 2)[2].strip())
-    print('PASS: both readers see the changed body from the same file')
+    managed = manifest.read_bytes()
+    second_install = run(cli, 'install', 'shared-synthetic', *scoped, '--dry-run')
+    check(second_install.returncode == 0 and manifest.read_bytes() == managed,
+          'PSH preview changed the installed project skill')
+    print('PASS: PSH install preview keeps the managed project skill')
     manifest.unlink()
     scan = dsh()
     check(scan['complete'] and not scan['shadowed'], f'DSH scan incomplete after removal: {scan}')
@@ -77,10 +116,11 @@ def exercise(codex, electron, dsh_install, probe, root):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2 or not shutil.which('codex'):
-        sys.exit('Usage: python3 scripts/smoke_shared.py PATH_TO_ELECTRON '
+    if len(sys.argv) != 3 or not shutil.which('codex'):
+        sys.exit('Usage: python3 scripts/smoke_shared.py PATH_TO_PSH PATH_TO_ELECTRON '
                  '(requires Codex CLI, DSH_INSTALL_DIR and installed DSH 0.4)')
-    electron = Path(sys.argv[1]).resolve(strict=True)
+    cli = Path(sys.argv[1]).resolve(strict=True)
+    electron = Path(sys.argv[2]).resolve(strict=True)
     install = os.environ.get('DSH_INSTALL_DIR')
     if not install:
         sys.exit('Set DSH_INSTALL_DIR to the installed @deepseek-ai/dsh directory')
@@ -88,4 +128,4 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='psh-shared-') as temp:
         root = Path(temp).resolve(strict=True)
         root.chmod(0o700)
-        exercise(shutil.which('codex'), electron, install, probe, root)
+        exercise(cli, shutil.which('codex'), electron, install, probe, root)

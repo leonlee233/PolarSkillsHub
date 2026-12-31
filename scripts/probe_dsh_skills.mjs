@@ -5,8 +5,8 @@
  *   ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" scripts/probe_dsh_skills.mjs <home>
  *
  * The caller owns a private, disposable <home>. This script does not read
- * profile settings, credentials, transcripts, or skills outside it. stdout is
- * a JSON report of summaries and loaded bodies for project and user scopes.
+ * profile settings, credentials, transcripts, or arbitrary skills. stdout is
+ * a JSON report for a disposable workspace and its private user home.
  */
 import { createRequire } from 'node:module'
 import { lstat, mkdir, realpath } from 'node:fs/promises'
@@ -37,7 +37,7 @@ const { SkillRegistry } = await import(require.resolve('@deepseek-ai/dsh-skill')
 const { FileSystemSkillProvider } = await import(require.resolve('@deepseek-ai/dsh-skill-filesystem'))
 const realHome = await realpath(home)
 if (realHome !== home) throw new Error('home changed path while opening; use its canonical absolute path')
-const project = path.join(realHome, 'project')
+const project = path.join(realHome, 'sample-project')
 const user = realHome
 await mkdir(path.join(project, '.git'), { recursive: true })
 await mkdir(path.join(realHome, '.dsh'), { recursive: true })

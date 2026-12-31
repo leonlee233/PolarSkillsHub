@@ -77,7 +77,7 @@ psh status --agent dsh
 
 **Codex 与 DSH 都可能发现 `.agents/skills/`。** 指定目标目录不等于运行时隔离。Profile 也不是权限边界，连接仓库就会克隆完整内容。不同保密级别的技能请分仓，并分别控制访问权限。
 
-Linux 或 macOS 上可以[用真实 Codex CLI 检查技能发现和双向同步](docs/guide.md#check-codex-discovery-locally)。指南还提供用已安装的 DSH 和 Codex 读取器检查共享 `.agents/skills` 格式的测试；两者都不调用模型。
+Linux 或 macOS 上可以[用真实 Codex CLI 检查技能发现和双向同步](docs/guide.md#check-codex-discovery-locally)。指南还提供用已安装的 DSH 和 Codex 读取器检查 PSH 安装的共享项目技能的测试；两者都不调用模型。
 
 ## 可选：让选定的技能自动同步
 

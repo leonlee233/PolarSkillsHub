@@ -76,13 +76,13 @@ With a recent Codex CLI on `PATH`, run `python3 scripts/smoke_codex.py ./psh` fr
 
 The test converts a DSH-style standalone Markdown skill to a Codex user bundle, checks changes in **both** directions and verifies removal. It also checks project-only discovery, an attachment and the bundled `manage-psh` skill. Discovery means Codex reports the expected path, scope, description and enabled state; it does not guarantee model selection or validate agent-specific instructions. Project scope does not isolate clients sharing the same directory.
 
-On macOS, verify a shared `.agents/skills/<name>/SKILL.md` against local readers. Use a disposable, private temporary home, the installed Electron executable (not a second Node binary), and Codex CLI on `PATH`:
+On macOS, verify a shared `.agents/skills/<name>/SKILL.md` and its PSH project installation against local readers. Use a private temporary home, the installed Electron executable (not a second Node binary), and Codex CLI on `PATH`:
 
 ```sh
-python3 scripts/smoke_shared.py "$DSH_NODE_EXECUTABLE"
+python3 scripts/smoke_shared.py ./psh "$DSH_NODE_EXECUTABLE"
 ```
 
-The test starts the installed DSH in Node mode, builds a synthetic project, and scans it with the installed DSH registry and file provider. It asks local Codex for a fresh project scan and compares each reader's path, scope, description and changed body. It removes the file to verify both stop reporting it. It does not load a DSH profile, start a model turn, or exercise a `dsh`-target install; `.dsh/skills/` is a separate destination from Codex's `.agents/skills/`.
+The test uses a temporary Git remote, sender and receiver libraries, installs a synthetic project skill, and checks that a repeated preview leaves it byte-for-byte unchanged. It then scans the same installed file with the installed DSH registry and file provider and with local Codex. It compares each reader's path, scope, description and loaded body, then removes the file to verify both stop reporting it. It does not load a DSH profile, start a model turn, test two-way tracking or a `dsh`-target install, or check edits made outside PSH; `.dsh/skills/` is a separate destination from Codex's `.agents/skills/`.
 
 ## Selected sync
 

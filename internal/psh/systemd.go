@@ -48,16 +48,28 @@ func userUnitState(label string) (loaded, active, enabled, source string, err er
 	if err != nil {
 		return "", "", "", "", err
 	}
+	return parseUserUnitState(out, label)
+}
+
+func parseUserUnitState(out, label string) (loaded, active, enabled, source string, err error) {
 	values := map[string]string{}
 	for _, line := range strings.Split(out, "\n") {
+		if len(values) == 4 && line == "" {
+			continue // final newline emitted by systemctl
+		}
 		key, value, ok := strings.Cut(line, "=")
-		if !ok || values[key] != "" {
+		if _, seen := values[key]; !ok || seen {
 			return "", "", "", "", fmt.Errorf("invalid systemd state for %s", label)
 		}
 		values[key] = value
 	}
+	if len(values) != 4 {
+		return "", "", "", "", fmt.Errorf("incomplete systemd state for %s", label)
+	}
 	loaded, active, enabled, source = values["LoadState"], values["ActiveState"], values["UnitFileState"], values["FragmentPath"]
-	if loaded == "" || active == "" || (loaded != "not-found" && (enabled == "" && source == "")) {
+	// Inactive fresh units legitimately report an empty UnitFileState and
+	// FragmentPath. A loaded unit from a user unit file still has that file.
+	if loaded == "" || active == "" {
 		return "", "", "", "", fmt.Errorf("incomplete systemd state for %s", label)
 	}
 	return
@@ -67,12 +79,12 @@ func systemdUnitText(label, exe, root string) []byte {
 	argv := []string{unitExec(exe, "watch", "--root", root)}
 	return fmt.Appendf(nil,
 		"# PolarSkillsHub %[1]s\n[Unit]\nDescription=PolarSkillsHub watcher\nStartLimitIntervalSec=0\nStartLimitBurst=0\n"+
-		"[Service]\nType=simple\nExecStart=%[2]s\nEnvironment=GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=Never SSH_ASKPASS_REQUIRE=never\n"+
-		"Restart=on-failure\nRestartSec=30\n[Install]\nWantedBy=default.target\n", label, argv[0])
+			"[Service]\nType=simple\nExecStart=%[2]s\nEnvironment=GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=Never SSH_ASKPASS_REQUIRE=never\n"+
+			"Restart=on-failure\nRestartSec=30\n[Install]\nWantedBy=default.target\n", label, argv[0])
 }
 
 func unitExec(args ...string) string {
-	r := strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, `%`, `%%`)
+	r := strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `$$`, `%`, `%%`)
 	for i, value := range args {
 		args[i] = `"` + r.Replace(value) + `"`
 	}
@@ -96,6 +108,9 @@ func systemdLogin(c Context, action string) error {
 	if !filepath.IsAbs(exe) || !filepath.IsAbs(root) ||
 		!utf8.ValidString(exe+root) || strings.ContainsAny(exe+root, "\x00\t\r\n") {
 		return errors.New("service needs valid absolute executable and library paths without tabs or control characters")
+	}
+	if strings.ContainsAny(exe, "$%\"'\\") {
+		return errors.New("systemd cannot safely execute this binary path; move psh to a path without quotes, dollar signs, percent signs or backslashes")
 	}
 	configDir, err := os.UserConfigDir()
 	if err != nil {
@@ -124,7 +139,7 @@ func systemdLogin(c Context, action string) error {
 			return err
 		}
 		if !bytes.HasPrefix(old, fmt.Appendf(nil, "# PolarSkillsHub %s\n", label)) ||
-		!bytes.HasSuffix(old, []byte("\nRestart=on-failure\nRestartSec=30\n[Install]\nWantedBy=default.target\n")) {
+			!bytes.HasSuffix(old, []byte("\nRestart=on-failure\nRestartSec=30\n[Install]\nWantedBy=default.target\n")) {
 			return errors.New("unrecognized systemd user unit; left untouched")
 		}
 		// Exact comparison would not catch edits to a different executable or a
@@ -158,7 +173,7 @@ func systemdLogin(c Context, action string) error {
 	if !exists && loaded != "not-found" {
 		return errors.New("systemd label already registered; left untouched")
 	}
-	if !exists && action == "start" && source != "" {
+	if !exists && loaded == "not-found" && source != "" {
 		return errors.New("systemd label has an unexpected source; left untouched")
 	}
 	switch action {
@@ -264,11 +279,11 @@ func decodeQuotedArgs(line string) ([]string, bool) {
 			}
 			if line[i] == '\\' {
 				i++
-				if i >= len(line) || !strings.ContainsRune(`"$%\`, rune(line[i])) {
+				if i >= len(line) || !strings.ContainsRune(`"%\`, rune(line[i])) {
 					return nil, false
 				}
-			} else if line[i] == '%' {
-				if i+1 >= len(line) || line[i+1] != '%' {
+			} else if line[i] == '%' || line[i] == '$' {
+				if i+1 >= len(line) || line[i+1] != line[i] {
 					return nil, false
 				}
 				i++

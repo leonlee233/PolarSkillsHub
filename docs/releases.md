@@ -51,13 +51,19 @@ Get-AuthenticodeSignature $asset | Format-List Status, SignerCertificate, TimeSt
 3. Before upgrading or removing a running macOS watcher, check `psh service status` and stop it with the **old** executable (`psh service stop`), using the same `--root` as before. Stop foreground watchers too. Verify the replacement before installing. Check any explicit PolarMemory `pshCommand`; installation cannot change plugin settings. Restart only a previously enabled watcher, with the intended executable and library. `service start` enables real synchronization, not a preview.
 4. For removal, use Windows Installed Apps or the Linux package manager. On macOS confirm ownership with `pkgutil --files com.leonlee233.polarskillshub.cli` and check the path and digest before removing only the installed CLI. Forgetting a receipt alone does not remove the executable. Removing a CLI does not revoke tracking on other devices; untrack separately if desired. Keep the library and device data.
 
+### Linux user service (source preview)
+
+On a Linux host with a systemd user manager, update the binary at the same persistent path before restarting its service. Exercise `psh service status --root "/path/to/library"`, then `psh service start --root ...` only when you want real sync. The user-level service runs `psh watch` with that library and enables the user manager's default target. `psh service stop` stops and disables the service, then removes its unit. It does not untrack skills, stop another foreground watcher, or delete your library. Preview (`--dry-run`) validates and prints the intended unit path; it does not write the unit or contact a manager. Refuse to overwrite or stop edited, foreign or unexpectedly registered units.
+
+If your user manager is only running in a terminal session, disconnecting may remove the watcher even when enabled. `systemctl --user status` shows this. Confirm a deliberate `loginctl enable-linger` decision separately if you need a user service without a login session; do not enable it during testing. This source preview is not a substitute for an actual Linux service acceptance test or a signed package.
+
 ## 中文速查
 
 正式签名包尚未发布，当前请按[源码步骤](../README.zh-CN.md#快速开始)试用。发版后，从 [GitHub Releases](https://github.com/leonlee233/PolarSkillsHub/releases) 选择对应平台的安装包和同一版本的 `SHA256SUMS`。macOS 用通用 PKG，Windows 用对应架构的 MSI，Linux 用 DEB 或 RPM。便携压缩包不含示例技能，示例中的路径需换成自己的技能路径。
 
 按上面的命令核对构建来源、版本标签和 SHA-256；macOS 还需核对 Developer ID 与系统公证检查结果，Windows 需核对签名发布者和时间戳。GitHub 来源证明不能替代系统签名。验证失败请停止，不要绕过系统保护。
 
-安装后新开终端，运行 `psh doctor` 检查实际路径和 Git。首次连接用 `psh init`，已有库无需重新初始化。`psh update` 只查版本。升级前如已启用 macOS 服务，先用旧程序执行 `psh service stop`；核对新程序、原库路径和 PolarMemory 的 `pshCommand` 后，再按原设置启动。不要删除私库，也不要在未授权的机器上开启同步。
+安装后新开终端，运行 `psh doctor` 检查实际路径和 Git。首次连接用 `psh init`，已有库无需重新初始化。`psh update` 只查版本。升级前如已启用 macOS 或 Linux 后台服务，先用旧程序执行 `psh service stop`；核对新程序、原库路径和 PolarMemory 的 `pshCommand` 后，再按原设置启动。不要删除私库，也不要在未授权的机器上开启同步。
 
 ## Maintainer runbook
 

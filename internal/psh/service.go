@@ -11,11 +11,15 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"unicode/utf8"
 )
 
 // Service registers watch for this library in the current user's GUI session.
 // Neither status nor stop needs a working checkout (it may have been moved).
 func Service(c Context, action string) error {
+	if runtime.GOOS == "linux" {
+		return systemdLogin(c, action)
+	}
 	if runtime.GOOS != "darwin" {
 		return errors.New("login service requires macOS; use psh watch in the foreground")
 	}
@@ -107,6 +111,9 @@ func loginAgent(c Context, action, exe string, ctl func(...string) error) error 
 	}
 	if action == "start" && p.Args[0] != exe {
 		return errors.New("service uses a different executable; stop it before starting again")
+	}
+	if !utf8.ValidString(exe+root) || strings.ContainsAny(exe+root, "\x00\r\n") || !filepath.IsAbs(exe) || !filepath.IsAbs(root) {
+		return errors.New("service needs valid absolute executable and library paths without control characters")
 	}
 	if c.DryRun {
 		fmt.Printf("Preview: service %s for %s (%s)\n", action, root, path)

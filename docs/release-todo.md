@@ -2,7 +2,7 @@
 
 [English](../README.md) · [简体中文](../README.zh-CN.md) · [Verification and release runbook](releases.md)
 
-**当前阶段：预览构建。** 已在 macOS 展开通用包，用包内程序在两个临时目录间完成保存和恢复。下一个验收点是检查三平台 CI 的原生构建结果，再在干净系统验证安装、升级和卸载。证书、公证、正式发布和包管理器上架独立验收。
+**当前阶段：三平台预览构建已通过，尚未签名发布。** 已在 macOS 展开通用包，用包内程序在两个临时目录间完成保存和恢复。下一步是在干净系统验证安装、升级和卸载。证书、公证、正式发布和包管理器上架独立验收。
 
 Work in order. A checked box means there is an implementation with a repeatable check. A working build script is not a signed release. No installer may read skills, initialize a repository, register a service or enable uploads.
 
@@ -11,7 +11,8 @@ Work in order. A checked box means there is an implementation with a repeatable 
 - [x] Produce a macOS Universal 2 package. Expand it in a temporary directory, check both architectures, the install path, executable mode and version. Include no install scripts.
 - [x] Build portable archives for macOS, Linux and Windows on amd64 and arm64. Include the license and getting-started instructions.
 - [x] Add [MSI](../packaging/windows/build.ps1) and [DEB/RPM](../packaging/linux/build.sh) packaging scripts with payload extraction and comparison.
-- [ ] Confirm native CI builds, including installer architectures, versions, contents and the final 19-file manifest. Exercise the CLI on both CPU families.
+- [x] Verify native builds, payload checks and the final 19-file manifest on macOS, Windows and Linux. Evidence for `872b615`: [three-OS tests](https://github.com/leonlee233/PolarSkillsHub/actions/runs/52897282990) and [unsigned preview](https://github.com/leonlee233/PolarSkillsHub/actions/runs/52897283121). These workflows do not run a system-wide install.
+- [ ] Run the installed CLI on both CPU families on each OS. Cross-compilation and payload inspection do not establish runtime compatibility.
 - [ ] Exercise fresh install, upgrade, uninstall and PATH precedence on disposable OS images; preserve the private library, plugin settings and login-service state.
 
 ## 2 · Verify and stage releases

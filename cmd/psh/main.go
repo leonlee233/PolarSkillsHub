@@ -19,7 +19,9 @@ func main() {
 
 const usage = `PolarSkillsHub · private skill libraries for Claude Code, Codex and DSH
 
-  psh init REMOTE                    Clone a dedicated Git repository
+  psh init [REMOTE]                  Connect a private Git library (no argument: wizard)
+  psh doctor                         Check local setup without contacting the remote
+  psh update                         Check recent GitHub releases; no download or install
   psh scan [--agent AGENT]           Discover local skill paths, without uploading
   psh save PATH [--profile NAME]     Commit one skill and push (profile: default)
   psh profile [NAME SKILL...]        List profiles or replace a profile's membership
@@ -53,7 +55,8 @@ type command struct {
 }
 
 var commands = map[string]command{
-	"init": {1, 1, ""}, "scan": {0, 0, "agent project"}, "list": {0, 0, "profile"}, "search": {1, -1, "profile"}, "show": {1, 1, ""},
+	"init": {0, 1, ""}, "doctor": {0, 0, ""}, "update": {0, 0, ""},
+	"scan": {0, 0, "agent project"}, "list": {0, 0, "profile"}, "search": {1, -1, "profile"}, "show": {1, 1, ""},
 	"sync": {0, 0, ""}, "push": {0, 0, ""}, "save": {1, 1, "profile dry-run local update"}, "profile": {0, -1, "dry-run local"},
 	"track": {0, -1, "profile agent dry-run"}, "untrack": {1, -1, "dry-run"},
 	"watch": {0, 0, "once"}, "service": {1, 1, "dry-run"},
@@ -130,6 +133,9 @@ func run(args []string) error {
 	if c.Agent != "" && c.Agent != "claude" && c.Agent != "codex" && c.Agent != "dsh" {
 		return errors.New("expected --agent claude, codex or dsh")
 	}
+	if name == "update" {
+		return psh.Update()
+	}
 	if c.Root == "" {
 		h, err := os.UserHomeDir()
 		if err != nil {
@@ -143,6 +149,8 @@ func run(args []string) error {
 		return err
 	}
 	switch name {
+	case "doctor":
+		return psh.Doctor(c)
 	case "watch":
 		return psh.Watch(c, once)
 	case "service":
@@ -153,6 +161,12 @@ func run(args []string) error {
 		}
 		return psh.Service(c, pos[0])
 	case "init":
+		if len(pos) == 0 {
+			if info, err := os.Stdin.Stat(); err != nil || info.Mode()&os.ModeCharDevice == 0 {
+				return errors.New("use psh init REMOTE outside an interactive terminal")
+			}
+			return initWizard(c, os.Stdin, githubAPI)
+		}
 		return psh.Init(c, pos[0])
 	case "scan":
 		return psh.Scan(c)

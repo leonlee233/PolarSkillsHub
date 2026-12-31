@@ -8,7 +8,10 @@ Run `psh version` for the build identifier and `psh help` for supported commands
 
 | Command | Effect |
 | --- | --- |
-| `init REMOTE` | Clone a dedicated remote once. A new empty remote starts on `main`. A nonempty remote needs a valid default branch. |
+| `init` | Terminal wizard: enter an existing private Git URL or local path, or type `new` for GitHub.com. Confirm with `yes`. No discovery, upload, linking or service startup. |
+| `init REMOTE` | Non-interactive alternative. Clone a dedicated remote once. A new empty remote starts on `main`. A nonempty remote needs a valid default branch. |
+| `doctor` | Local executable path, Git version, agent directories and, once connected, library, tracking, optional macOS service and Git commit identity availability. No credential check or remote probe. |
+| `update` | Anonymously query the latest 30 public GitHub releases. Stable builds skip prereleases. No download, self-replacement or restart. [Verify and upgrade](releases.md). |
 | `scan [--agent A] [--project DIR]` | List paths in standard agent directories. `scan --agent dsh` checks the DSH-specific root; use `scan` to include `.agents`. |
 | `save PATH [--profile NAME] [--update]` | Add to a profile (`default` if omitted); replacing different content requires `--update`. A replacement includes **all attachments** and affects every profile that references this skill. |
 | `profile` / `profile NAME SKILL...` | List profiles, or replace one profile's membership with a nonempty list of existing names. |
@@ -27,6 +30,12 @@ Run `psh version` for the build identifier and `psh help` for supported commands
 Use `--dry-run` on `save`, profile edits, `install`, `use` or `remove`. Both `save` and profile edits normally commit **and push**. Pass `--local` to commit only. PSH refuses to publish a new change automatically if it detects earlier unpublished commits. Review history before `psh push`.
 
 Install, use, remove and status accept `--project DIR` for a Git root. Local entries added to Git's `info/exclude` remain after removal. They do not protect against force-adding files, non-Git backups, other tools or changes to ignore rules. Use only trusted projects.
+
+## Connect a library
+
+`psh init` checks for Git 2.30+ and a free destination before setup. With `new`, an authenticated `gh` looks up your GitHub.com account. Only after confirmation does it request a private repository. PSH checks the returned owner, name and private visibility, then clones over HTTPS. Git must also have HTTPS access. If creation succeeds but cloning fails, check GitHub and retry with the existing address; PSH never deletes a remote. With any existing address, verify privacy yourself.
+
+Use `psh doctor` before the first save. A missing library is normal before setup. To see local paths, run `psh scan` explicitly; to see existing collections use `psh profile`. Neither command uploads skills. [Preview a save or restore](../README.md#use-your-private-repository).
 
 ## Try a notification locally
 

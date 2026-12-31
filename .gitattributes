@@ -1,0 +1,4 @@
+# Release archives from all runners must carry byte-identical docs.
+*.md text eol=lf
+LICENSE text eol=lf
+*.sh text eol=lf

@@ -24,6 +24,8 @@ psh use work --agent claude --project . --dry-run
 
 ## Try it locally
 
+**Alpha: build from source for now.** No signed installer has been published. The [release checklist](docs/release-todo.md) tracks macOS, Windows and Linux packages separately from signing and publication. [Verify a download or upgrade →](docs/releases.md)
+
 Build with **Go 1.23+** and **Git 2.30+**. The resulting `psh` binary needs Git, not Go. The following macOS/Linux demo uses a temporary Git identity, local remote and disposable project. No GitHub account or real agent installation is needed.
 
 ```sh
@@ -42,6 +44,7 @@ go build -o psh ./cmd/psh
   git init -q --bare -b main "$demo/private.git"
   git init -q "$demo/project"
   export PSH_ROOT="$demo/laptop"
+  ./psh doctor
   ./psh init "$demo/private.git"
   ./psh save examples/review-notes --profile work
   export PSH_ROOT="$demo/workstation"
@@ -57,12 +60,15 @@ Expect `review-notes` to report `ok`, with its reference template alongside the 
 
 ## Use your private repository
 
-**Create a separate, empty private Git repository** on GitHub or your own server. Verify its visibility yourself: PSH cannot tell whether a remote is private. Use SSH or a Git credential helper. Never put tokens in the URL. Do **not** use this public source repository as your library.
+Start with `psh init` in a terminal. Paste the address of a **dedicated private Git repository** on GitHub or your own server, or type `new` to create one under your GitHub account using an authenticated GitHub CLI (`gh`). Confirm with `yes`. For an existing repository, check visibility yourself. For scripts, use `psh init REMOTE` instead. Neither mode uploads, links skills or starts a service.
+
+Configure your Git author identity and SSH or a credential helper first. Never put tokens in a URL or use the public PSH repository as your library. `psh doctor` checks your local setup, not network access. `psh update` checks GitHub for releases; it never installs anything.
 
 ### 1. Save one skill
 
 ```sh
-psh init git@github.com:YOUR_ACCOUNT/private-skills.git
+psh init                               # skip if already connected
+psh doctor
 psh scan                               # paths only; nothing uploaded
 psh save examples/review-notes --profile work --dry-run
 psh save examples/review-notes --profile work
@@ -139,6 +145,7 @@ Keep portable instructions in Git and put machine-specific paths or commands in 
 | Milestone | Focus | Status |
 | --- | --- | --- |
 | **v0.1** | Save, restore and switch profiles; Git sync, local device notes and conflict checks | Alpha on `main` |
+| **Distribution** | [Native installers, signing, first run and upgrades](docs/release-todo.md) | In progress |
 | **v0.2** | Review file-level changes, pin revisions and simplify rollback | Proposed |
 | **v0.3** | Platform-specific variants and compatibility checks | Proposed |
 

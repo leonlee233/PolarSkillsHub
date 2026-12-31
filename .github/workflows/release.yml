@@ -2,73 +2,169 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
+    tags: ['v*']
+    paths: ['packaging/**', 'scripts/**', '.github/workflows/release.yml', '.gitattributes']
+  pull_request:
+    paths: ['packaging/**', 'scripts/**', '.github/workflows/release.yml', '.gitattributes']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build release assets
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      signing: ${{ steps.plan.outputs.signing }}
     steps:
-      - name: Check out source
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - id: plan
+        env:
+          MODE: ${{ vars.PSH_RELEASE_SIGNING }}
+        run: |
+          set -eu
+          version=v0.0.0-alpha.1
+          signing=preview
+          if [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/tags/v* ]]; then
+            version=$GITHUB_REF_NAME
+            signing=${MODE:-preview}
+          fi
+          python3 scripts/release.py validate "$version" "$signing"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "signing=$signing" >> "$GITHUB_OUTPUT"
+      - run: python3 -m unittest discover -s scripts
 
-      - name: Set up Go 1.26.x
-        uses: actions/setup-go@v6
+  package:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: darwin
+            runner: macos-latest
+          - os: windows
+            runner: windows-latest
+          - os: linux
+            runner: ubuntu-latest
+    # Signed tags use isolated, pre-provisioned, single-use runners. Never route PRs there.
+    runs-on: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.plan.outputs.signing == 'signed' && matrix.os != 'linux' && format('psh-sign-{0}', matrix.os) || matrix.runner }}
+    environment: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.plan.outputs.signing == 'signed' && matrix.os != 'linux' && 'release-signing' || 'package-preview' }}
+    env:
+      TAG: ${{ needs.plan.outputs.version }}
+      PSH_SIGNING: ${{ needs.plan.outputs.signing }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
         with:
           go-version: '1.26.x'
-
-      - name: Test and vet
-        run: |
-          set -euo pipefail
-          go test ./...
-          go vet ./...
-
-      - name: Build portable binaries
+      - uses: actions/setup-python@v6
+        if: matrix.os == 'windows' && env.PSH_SIGNING == 'preview'
+        with:
+          python-version: '3.13'
+      - name: Test and vet before packaging
         shell: bash
         run: |
-          set -euo pipefail
-          mkdir dist
-          flags="-s -w -X github.com/leonlee233/PolarSkillsHub/internal/psh.Version=$GITHUB_REF_NAME"
-          for os in darwin linux windows; do
-            ext=''
-            if [[ $os == windows ]]; then ext=.exe; fi
-            for arch in amd64 arm64; do
-              CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
-                go build -trimpath -ldflags="$flags" -o "dist/psh-$os-$arch$ext" ./cmd/psh
-            done
-          done
-          (cd dist && sha256sum psh-* > SHA256SUMS)
-
+          set -eu
+          go test ./...
+          go vet ./...
+      - name: Build both architectures
+        shell: bash
+        run: bash scripts/build.sh "$TAG" '${{ matrix.os }}' dist
+      - name: Universal 2 installer
+        if: matrix.os == 'darwin'
+        env:
+          PSH_MAC_APP: ${{ env.PSH_SIGNING == 'signed' && vars.PSH_MAC_APP || '' }}
+          PSH_MAC_INSTALLER: ${{ env.PSH_SIGNING == 'signed' && vars.PSH_MAC_INSTALLER || '' }}
+          PSH_MAC_NOTARY: ${{ env.PSH_SIGNING == 'signed' && vars.PSH_MAC_NOTARY || '' }}
+        run: bash packaging/macos/build.sh "$TAG" dist
+      - name: DEB and RPM
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm rpm2cpio cpio
+          bash packaging/linux/build.sh "$TAG" dist
+      - name: MSI installers
+        if: matrix.os == 'windows'
+        shell: pwsh
+        env:
+          CERT: ${{ env.PSH_SIGNING == 'signed' && vars.PSH_WINDOWS_THUMBPRINT || '' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:PSH_SIGNING -eq 'signed') {
+            if (!$env:CERT) { throw 'Missing Windows signing identity' }
+            ./packaging/windows/build.ps1 -Version $env:TAG -Dist dist -SigningThumbprint $env:CERT
+          } else {
+            dotnet tool install --tool-path "$env:RUNNER_TEMP\wix" wix --version 5.0.2
+            $env:PATH = "$env:RUNNER_TEMP\wix;$env:PATH"
+            ./packaging/windows/build.ps1 -Version $env:TAG -Dist dist
+          }
+      - name: Archive final binaries
+        shell: bash
+        run: python3 scripts/release.py archive '${{ matrix.os }}' dist
       - uses: actions/upload-artifact@v4
         with:
-          name: binaries
-          path: dist/
+          name: packages-${{ matrix.os }}
+          path: dist/psh-*
           if-no-files-found: error
+          retention-days: 7
 
-  publish:
-    needs: build
+  verify:
+    needs: package
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: dist
+      - run: python3 scripts/release.py checksum dist
+      - run: cd dist && sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-set
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [plan, verify]
+    runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@v5
         with:
-          name: binaries
+          name: release-set
           path: dist
-
-      - name: Publish GitHub release
+      - run: cd dist && sha256sum --check SHA256SUMS
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: 'dist/*'
+      - name: Stage a draft for review, never publish automatically
         env:
           GH_TOKEN: ${{ github.token }}
+          MODE: ${{ needs.plan.outputs.signing }}
         run: |
           set -euo pipefail
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --verify-tag \
-            --title "PolarSkillsHub $GITHUB_REF_NAME" \
-            --generate-notes
+          flags=()
+          if [[ $GITHUB_REF_NAME == *-* ]]; then flags+=(--prerelease); fi
+          notes='Developer ID + notarized macOS PKG; Authenticode Windows binaries and MSI. Linux packages use GitHub provenance.'
+          if [[ $MODE == preview ]]; then
+            notes='UNSIGNED PREVIEW. No Apple Developer ID, notarization or Windows Authenticode. For testing only.'
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --draft --title "PolarSkillsHub $GITHUB_REF_NAME ($MODE)" --notes "$notes" --generate-notes "${flags[@]}"

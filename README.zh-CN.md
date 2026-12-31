@@ -19,7 +19,7 @@ psh use work --agent claude --project . --dry-run
 
 ## 快速开始
 
-**v0.1 Alpha** 目前从源码构建。需要 Git 2.30+ 和 Go 1.23+。构建后，运行 `psh` 只需要 Git。
+**v0.1 Alpha 目前从源码构建，尚未发布签名安装包。** 需要 Git 2.30+ 和 Go 1.23+，构建后只需保留 Git。[各平台发行进度](docs/release-todo.md) · [下载验签与升级](docs/releases.md#中文速查)
 
 ```sh
 git clone https://github.com/leonlee233/PolarSkillsHub.git
@@ -32,10 +32,13 @@ go build -o psh ./cmd/psh
 
 ### 1. 选择一个技能保存
 
-在 GitHub 或自建服务上单独创建一个**空的私有仓库**，自行确认可见性。不要把开源工具仓库当作技能仓库。先配置好 Git 作者身份和 SSH 或系统凭据助手，不要在地址里写令牌。
+在终端运行 `psh init`，输入已确认私有的**独立技能仓库**地址（GitHub 或自建），也可以输入 `new`，通过已登录的 GitHub CLI（`gh`）在本人账号下新建私库。输入 `yes` 确认。脚本仍可用 `psh init REMOTE`。初始化不会上传、绑定技能或启动服务。
+
+先配置好 Git 作者身份和 SSH 或系统凭据助手。不要在地址里写令牌，也不要把开源工具仓库当作技能仓库。`psh doctor` 检查本地环境，不验证网络访问权限；`psh update` 只查询 GitHub 发行版本，不会安装或替换程序。
 
 ```sh
-psh init git@github.com:YOUR_ACCOUNT/private-skills.git
+psh init                               # 已连接则跳过
+psh doctor
 psh scan
 psh save examples/review-notes --profile work --dry-run
 psh save examples/review-notes --profile work
@@ -104,6 +107,7 @@ DSH 的 [PolarMemory 插件](https://github.com/leonlee233/PolarMemory) 或 Agen
 | 版本 | 重点 | 状态 |
 | --- | --- | --- |
 | **v0.1** | 私库保存与恢复、场景切换、设备说明、三端目录适配、冲突保护 | Alpha |
+| **发行体验** | [原生安装包、签名、首次配置和升级](docs/release-todo.md) | 进行中 |
 | **v0.2** | 文件级变更预览、固定版本、简化回滚 | 提案 |
 | **v0.3** | 平台差异配置及兼容性检查 | 提案 |
 

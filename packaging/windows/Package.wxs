@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="PolarSkillsHub" Manufacturer="PolarSkillsHub contributors"
+           Version="$(var.MsiVersion)" UpgradeCode="7F12FDFA-F820-4E2F-9ABF-8F6040BB0F4E"
+           Scope="perMachine" InstallerVersion="500" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of PolarSkillsHub is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="PolarSkillsHub">
+        <Component Id="Cli" Bitness="always64">
+          <File Id="PshExe" Source="$(var.PshBinary)" Name="psh.exe" KeyPath="yes" />
+          <Environment Id="PshPath" Name="PATH" Value="[INSTALLFOLDER]" Part="last"
+                       Action="set" System="yes" Permanent="no" />
+        </Component>
+        <Component Id="LicenseFile" Bitness="always64">
+          <File Id="LicenseText" Source="$(var.License)" Name="LICENSE.txt" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Main" Title="PolarSkillsHub CLI" Level="1">
+      <ComponentRef Id="Cli" />
+      <ComponentRef Id="LicenseFile" />
+    </Feature>
+  </Package>
+</Wix>

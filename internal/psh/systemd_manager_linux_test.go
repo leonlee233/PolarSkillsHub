@@ -54,7 +54,7 @@ case "$cmd" in
     [ "$1" = "$label" ] || exit 93
     if [ -f "$unit" ]; then
       load=loaded
-      if [ -f "$state/enabled" ] && [ "$(cat "$state/enabled")" = 1 ]; then unitfile=enabled; else unitfile=disabled; fi
+      if [ -f "$state/unit_state" ]; then unitfile=$(cat "$state/unit_state"); elif [ -f "$state/enabled" ] && [ "$(cat "$state/enabled")" = 1 ]; then unitfile=enabled; else unitfile=disabled; fi
       fragment="$unit"
     else
       load=not-found; unitfile=''; fragment=''
@@ -64,16 +64,25 @@ case "$cmd" in
     printf 'LoadState=%%s\nActiveState=%%s\nUnitFileState=%%s\nFragmentPath=%%s\n' "$load" "$active" "$unitfile" "$fragment"
     ;;
   daemon-reload)
+    if [ -f "$state/fail_reload" ]; then echo 'synthetic discovery failure' >&2; exit 1; fi
     ;;
   enable)
     [ "$#" -eq 2 ] && [ "$1" = "--now" ] && [ "$2" = "$label" ] || exit 96
     [ -f "$unit" ] || { echo 'unit file missing' >&2; exit 91; }
+    if [ -f "$state/enable_fail_first" ]; then
+      rm "$state/enable_fail_first"
+      printf 1 > "$state/enabled"
+      printf active > "$state/active"
+      echo 'synthetic registration failure' >&2
+      exit 1
+    fi
     mode=ok
     if [ -f "$state/enable_mode" ]; then mode=$(cat "$state/enable_mode"); fi
     case "$mode" in
       ok) printf 1 > "$state/enabled"; printf active > "$state/active" ;;
       ok-inactive) printf 1 > "$state/enabled"; printf inactive > "$state/active" ;;
       fail-created) printf 1 > "$state/enabled"; printf failed > "$state/active"; echo 'synthetic start failure' >&2; exit 1 ;;
+      active-disabled) printf 0 > "$state/enabled"; printf active > "$state/active" ;;
       *) echo 'unexpected fake enable mode' >&2; exit 94 ;;
     esac
     ;;
@@ -84,7 +93,14 @@ case "$cmd" in
     ;;
   disable)
     [ "$#" -eq 1 ] && [ "$1" = "$label" ] || exit 95
+    if [ -f "$state/fail_disable" ]; then echo 'synthetic disable failure' >&2; exit 1; fi
     printf 0 > "$state/enabled"
+    if [ -f "$state/fail_disable_once" ]; then
+      rm "$state/fail_disable_once"
+      printf disabled > "$state/unit_state"
+      echo 'synthetic delayed disable' >&2
+      exit 1
+    fi
     ;;
   *)
     echo "unexpected systemctl command: $cmd" >&2
@@ -202,11 +218,12 @@ func TestSystemdFakeManagerLifecycle(t *testing.T) {
 
 func TestSystemdFakeStartRollback(t *testing.T) {
 	for _, tc := range []struct {
-		name, mode string
-		stopped    bool
+		name, mode   string
+		stopped, off bool
 	}{
-		{name: "failed start after enable", mode: "fail-created", stopped: true},
-		{name: "no active unit after enable", mode: "ok-inactive", stopped: false},
+		{name: "failed start after enable", mode: "fail-created", stopped: true, off: true},
+		{name: "no active unit after enable", mode: "ok-inactive", stopped: false, off: true},
+		{name: "active but not enabled", mode: "active-disabled", stopped: true, off: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := filepath.Join(t.TempDir(), "library")
@@ -225,8 +242,8 @@ func TestSystemdFakeStartRollback(t *testing.T) {
 				t.Fatalf("rollback state: active=%q enabled=%t", active, enabled)
 			}
 			calls := f.calls(t)
-			if !strings.Contains(calls, "disable "+f.label) {
-				t.Fatalf("rollback did not disable the unit:\n%s", calls)
+			if strings.Contains(calls, "disable "+f.label) != tc.off {
+				t.Fatalf("disable invoked=%t, expected %t:\n%s", !tc.off, tc.off, calls)
 			}
 			hasStop := strings.Contains(calls, "stop "+f.label)
 			if hasStop != tc.stopped {
@@ -254,6 +271,9 @@ func TestSystemdFakeStartKeepsUnitWhenRollbackFails(t *testing.T) {
 	if _, statErr := os.Lstat(f.path); statErr != nil {
 		t.Fatalf("unit file was not kept for review: %v", statErr)
 	}
+	if active, enabled := f.state(t); active != "failed" || enabled {
+		t.Fatalf("failed rollback discarded manager state: active=%q enabled=%t", active, enabled)
+	}
 }
 
 func TestSystemdFakeStopAfterExecutableMove(t *testing.T) {
@@ -279,6 +299,29 @@ func TestSystemdFakeStopAfterExecutableMove(t *testing.T) {
 	}
 }
 
+func TestSystemdFakeStopKeepsUnitWhenDisableFails(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "library")
+	f := newFakeSystemd(t, root)
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.writeUnit(t, exe, root)
+	f.writeState(t, "active", true)
+	if err := os.WriteFile(filepath.Join(f.runtime, "fail_disable"), []byte("1"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := systemdLogin(Context{Root: root}, "stop"); err == nil || !strings.Contains(err.Error(), "synthetic disable failure") {
+		t.Fatalf("stop error: %v", err)
+	}
+	if got, err := os.ReadFile(f.path); err != nil || !bytes.Equal(got, systemdUnitText(f.label, exe, root)) {
+		t.Fatalf("stop failed without disabling; unit should be retained: %v", err)
+	}
+	if active, enabled := f.state(t); active != "inactive" || !enabled {
+		t.Fatalf("stop changed manager state after disabling failed: active=%q enabled=%t", active, enabled)
+	}
+}
+
 func TestSystemdFakeStopResetsFailedUnit(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "library")
 	f := newFakeSystemd(t, root)
@@ -296,5 +339,133 @@ func TestSystemdFakeStopResetsFailedUnit(t *testing.T) {
 	}
 	if _, err := os.Lstat(f.path); !os.IsNotExist(err) {
 		t.Fatalf("unit file remains after stopping failed unit: %v", err)
+	}
+}
+
+func TestSystemdRefusesUnrelatedOrEditedUnits(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "library")
+	exe := filepath.Join(t.TempDir(), "psh")
+	for name, data := range map[string]string{
+		"unrelated": "[Unit]\nDescription=Synthetic foreign unit\n",
+		"edited":    "# edited by the user\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFakeSystemd(t, root)
+			f.writeUnit(t, exe, root)
+			if err := os.WriteFile(f.path, []byte(data), 0600); err != nil {
+				t.Fatal(err)
+			}
+			for _, action := range []string{"start", "status", "stop"} {
+				err := systemdLogin(Context{Root: root}, action)
+				if err == nil || !strings.Contains(err.Error(), "unrecognized systemd user unit") {
+					t.Fatalf("%s: error %v", action, err)
+				}
+			}
+			got, err := os.ReadFile(f.path)
+			if err != nil || string(got) != data {
+				t.Fatalf("unit file changed: %q, %v", got, err)
+			}
+			if _, err := os.Lstat(filepath.Join(f.runtime, "calls")); os.IsNotExist(err) {
+				return // refused before manager access
+			}
+			t.Fatal("unrecognized unit reached the manager")
+		})
+	}
+}
+
+func TestSystemdFakeStartReloadFailurePreservesExistingUnit(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "library")
+	for name, existing := range map[string]bool{"new-unit": false, "previously-enabled": true} {
+		t.Run(name, func(t *testing.T) {
+			f := newFakeSystemd(t, root)
+			exe, err := os.Executable()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if existing {
+				f.writeUnit(t, exe, root)
+				f.writeState(t, "active", true)
+			}
+			if err := os.WriteFile(filepath.Join(f.runtime, "fail_reload"), []byte("1"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			err = systemdLogin(Context{Root: root}, "start")
+			if err == nil || !strings.Contains(err.Error(), "synthetic discovery failure") {
+				t.Fatalf("start error = %v", err)
+			}
+			if !existing {
+				if _, err := os.Lstat(f.path); !os.IsNotExist(err) {
+					t.Fatalf("new failed unit was retained: %v", err)
+				}
+				return
+			}
+			if active, enabled := f.state(t); active != "active" || !enabled {
+				t.Fatalf("failed reload changed existing service: active=%q enabled=%t", active, enabled)
+			}
+			if data, err := os.ReadFile(f.path); err != nil || !bytes.Equal(data, systemdUnitText(f.label, exe, root)) {
+				t.Fatalf("failed reload changed the existing unit file: %v", err)
+			}
+		})
+	}
+}
+
+func TestSystemdFakeStartRegistrationFailureCanBeReenabled(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "library")
+	f := newFakeSystemd(t, root)
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.writeUnit(t, exe, root)
+	f.writeState(t, "active", true)
+	if err := os.WriteFile(filepath.Join(f.runtime, "enable_fail_first"), []byte("1"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := systemdLogin(Context{Root: root}, "start"); err == nil || !strings.Contains(err.Error(), "synthetic registration failure") {
+		t.Fatalf("failed existing start: %v", err)
+	}
+	if data, err := os.ReadFile(f.path); err != nil || !bytes.Equal(data, systemdUnitText(f.label, exe, root)) {
+		t.Fatalf("registration failure dropped existing unit: %v", err)
+	}
+	if active, enabled := f.state(t); active != "active" || !enabled {
+		t.Fatalf("registration failure changed existing service: active=%q enabled=%t", active, enabled)
+	}
+	if err := systemdLogin(Context{Root: root}, "start"); err != nil {
+		t.Fatalf("retry existing start: %v", err)
+	}
+	if active, enabled := f.state(t); active != "active" || !enabled {
+		t.Fatalf("retry did not leave service running: active=%q enabled=%t", active, enabled)
+	}
+}
+
+func TestSystemdFakeStopDisableFailureCanBeRetried(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "library")
+	f := newFakeSystemd(t, root)
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.writeUnit(t, exe, root)
+	f.writeState(t, "active", true)
+	if err := os.WriteFile(filepath.Join(f.runtime, "fail_disable_once"), []byte("1"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := systemdLogin(Context{Root: root}, "stop"); err == nil || !strings.Contains(err.Error(), "synthetic delayed disable") {
+		t.Fatalf("first stop error: %v", err)
+	}
+	if data, err := os.ReadFile(f.path); err != nil || !bytes.Equal(data, systemdUnitText(f.label, exe, root)) {
+		t.Fatalf("unreported disable failure removed the unit file: %v", err)
+	}
+	if active, enabled := f.state(t); active != "inactive" || enabled {
+		t.Fatalf("unit state after ambiguous disable: active=%q enabled=%t", active, enabled)
+	}
+	if err := systemdLogin(Context{Root: root}, "stop"); err != nil {
+		t.Fatalf("stop retry: %v", err)
+	}
+	if _, err := os.Lstat(f.path); !os.IsNotExist(err) {
+		t.Fatalf("second stop left the unit file: %v", err)
+	}
+	if active, enabled := f.state(t); active != "inactive" || enabled {
+		t.Fatalf("second stop left manager state: active=%q enabled=%t", active, enabled)
 	}
 }

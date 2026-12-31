@@ -27,7 +27,7 @@ Work in order. A checked box means there is an implementation with a repeatable 
 ## 3 · First run and upgrades — v0.2 track
 
 - [x] Support `psh init` without breaking `psh init REMOTE`. Test cancellation, existing libraries and a temporary local remote. Never infer upload consent from discovery.
-- [ ] Accept the Linux systemd user-service implementation with native manager tests, including restart/login lifecycle, failure recovery, stop after moving the executable and preservation of unrelated units. The source draft now has path/parse tests, native unit validation, and an isolated fake-manager lifecycle/rollback harness; it still lacks real user-manager acceptance. Do not treat it as an enrolled AMD service.
+- [ ] Accept the Linux systemd user-service implementation with native manager tests, including restart/login lifecycle, failure recovery, stop after moving the executable and preservation of unrelated units. The source draft now has path/parse tests, native unit validation, and an isolated fake-manager lifecycle/rollback harness covering rollback refusal, ambiguous registration/disable errors, retries and foreign-unit preservation; it still lacks real user-manager acceptance. Do not treat it as an enrolled AMD service.
 - [x] Add `psh doctor` for read-only diagnostics and actionable next steps. Do not print secrets or require a live remote.
 - [x] Add an explicit update check with a trusted release link. Do not replace a running executable or restart services silently.
 - [x] Test extracted CLI → first save → restore with attachments on a second simulated device ([smoke test](../scripts/smoke.sh)). Keep automatic tracking opt-in.
